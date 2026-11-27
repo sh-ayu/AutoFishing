@@ -2,6 +2,11 @@
 
 All notable changes to **AutoFishing (LeviLamina Client)** are documented in this file.
 
+## [1.0.1] - 2026-11-27
+
+### Changed
+- Lip package logo is now the fishing rod icon (`logo.png`) instead of the author avatar. No code changes.
+
 ## [1.0.0] - 2026-11-27
 
 Initial release for **Minecraft: Bedrock Edition 1.26.60.5 / LeviLamina Client 26.60.x**.
