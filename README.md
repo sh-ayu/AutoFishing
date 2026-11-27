@@ -26,7 +26,7 @@ A lightweight native C++20 client mod for **Minecraft: Bedrock Edition 1.26.60.5
 
 The toggle key is ignored while chat or any menu is open. Status messages are shown in chat (Japanese).
 
-Keep the game window focused while fishing: the rod is used by sending a real right click, so nothing happens while another window is in front.
+The rod is used by feeding a right click into the game's own mouse input, so it keeps working while the game window is in the background. Nothing is clicked while the inventory, chat or any menu is open (a bite during that time is missed).
 
 ### Automatic stop
 - The fishing rod is no longer in your main hand
@@ -51,7 +51,7 @@ If nothing bites for `watchdogTicks` (about 90 seconds by default), it reels in 
 | `serverDetect` | `true` | In single-player, read the integrated server's hook state |
 | `chatMessages` | `true` | Show status messages in chat |
 | `debugLog` | `false` | Log hook events, bites and the delays used |
-| `inputMode` | `mouse` | `mouse`: send a real right click. `gamemode`: call `GameMode::useItem` directly (does not reach the server, single-player only) |
+| `inputMode` | `inject` | `inject`: feed a right click into the game's mouse device (works in the background). `mouse`: OS-level right click via `SendInput` (window must be focused). `gamemode`: call `GameMode::useItem` directly (not sent to the server, so it fails even in single-player; debugging only) |
 
 Delays are drawn as the average of two uniform samples, so most reactions land mid-range with occasional fast or slow ones.
 
@@ -64,6 +64,7 @@ Delays are drawn as the average of two uniform samples, so most reactions land m
 | `ClientNetworkHandler::handle(ActorEventPacket)` | Bite detection on servers: `FishhookHooktime` (13) for the player's own hook |
 | `FishingHook::postNormalTick` | Bite detection in single-player: `mTimeUntilNibble > 0` on the integrated server |
 | `LocalPlayer::normalTick` | Toggle key polling and the wait → reel → recast state machine |
+| `Mouse::_instance()` → `MouseDevice::feed` (call, not hook) | Right click injection: the same entry point real mouse input goes through, so the client sends the normal item-use packets |
 
 Observed hook events on 1.26.60: `FishhookTease` (14) = random nibbles while waiting, `FishhookFishpos` (12) = fish swimming toward the hook, `FishhookHooktime` (13) = hooked (the catch window opens).
 

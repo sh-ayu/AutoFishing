@@ -31,6 +31,9 @@
 #include <mc/client/game/ClientInstance.h>
 #include <mc/client/network/ClientNetworkHandler.h>
 #include <mc/client/player/LocalPlayer.h>
+#include <mc/deps/input/Mouse.h>
+#include <mc/deps/input/MouseAction.h>
+#include <mc/deps/input/MouseDevice.h>
 #include <mc/legacy/ActorRuntimeID.h>
 #include <mc/legacy/ActorUniqueID.h>
 #include <mc/network/NetworkIdentifier.h>
@@ -64,7 +67,8 @@ struct Config {
     bool serverDetect     = true; // solo-world fallback detection
     bool chatMessages     = true;
     bool debugLog         = false;
-    bool mouseInput       = true;  // synthesize a right click (GameMode::useItem does not reach the server)
+    enum class Input { Inject, Mouse, GameMode };
+    Input input           = Input::Inject; // see inputMode in the config template
 };
 
 Config                cfg;
@@ -106,8 +110,11 @@ watchdogTicks = 1800
 serverDetect = true
 chatMessages = true
 debugLog = false
-# Rod input: "gamemode" (direct call) or "mouse" (synthesized right click; game window must be focused).
-inputMode = mouse
+# Rod input:
+#   inject   = feed a right click straight into the game's mouse device (works while the window is in the background)
+#   mouse    = send an OS-level right click (game window must be focused)
+#   gamemode = call GameMode::useItem directly (single-player only, does not reach servers)
+inputMode = inject
 )";
 
 void normalizeConfig() {
@@ -154,7 +161,7 @@ void loadConfig() {
         else if (key == "serverDetect") flag(cfg.serverDetect);
         else if (key == "chatMessages") flag(cfg.chatMessages);
         else if (key == "debugLog") flag(cfg.debugLog);
-        else if (key == "inputMode") cfg.mouseInput = val != "gamemode";
+        else if (key == "inputMode") cfg.input = val == "mouse" ? Config::Input::Mouse : val == "gamemode" ? Config::Input::GameMode : Config::Input::Inject;
     }
 }
 
@@ -257,12 +264,33 @@ bool gameFocused() {
 
 bool rightHeld = false;
 
+Config::Input heldBy = Config::Input::Inject;
+
+void sendRight(bool down) {
+    if (heldBy == Config::Input::Inject) {
+        auto& dev = Mouse::_instance();
+        dev.feed(
+            MouseAction::ActionRight,
+            down ? MouseAction::DataDown : MouseAction::DataUp,
+            dev._x,
+            dev._y,
+            0,
+            0,
+            false
+        );
+    } else {
+        INPUT in{};
+        in.type       = INPUT_MOUSE;
+        in.mi.dwFlags = down ? MOUSEEVENTF_RIGHTDOWN : MOUSEEVENTF_RIGHTUP;
+        SendInput(1, &in, sizeof(INPUT));
+    }
+}
+
 void releaseRight() {
     if (!rightHeld) return;
-    INPUT in{};
-    in.type       = INPUT_MOUSE;
-    in.mi.dwFlags = MOUSEEVENTF_RIGHTUP;
-    SendInput(1, &in, sizeof(INPUT));
+    try {
+        sendRight(false);
+    } catch (...) {}
     rightHeld = false;
 }
 
@@ -279,12 +307,15 @@ bool inGameScreen() {
 
 // Returns false when the click could not be sent yet (retry next tick).
 bool useRod(LocalPlayer& player) {
-    if (cfg.mouseInput) {
-        if (rightHeld || !gameFocused() || !inGameScreen()) return false;
-        INPUT in{};
-        in.type       = INPUT_MOUSE;
-        in.mi.dwFlags = MOUSEEVENTF_RIGHTDOWN;
-        if (SendInput(1, &in, sizeof(INPUT)) != 1) return false;
+    if (cfg.input != Config::Input::GameMode) {
+        if (rightHeld || !inGameScreen()) return false;
+        if (cfg.input == Config::Input::Mouse && !gameFocused()) return false;
+        heldBy = cfg.input;
+        try {
+            sendRight(true);
+        } catch (...) {
+            return false;
+        }
         rightHeld = true; // released on the next tick so the game sees a real press
         return true;
     }
