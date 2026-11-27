@@ -6,7 +6,7 @@ version = "1.0.0"
 name = "AutoFishing"
 description = "Toggleable auto fishing: reels in the moment a fish bites and recasts, with randomized human-like delays."
 tags = ["utility"]
-logo = "https://avatars.githubusercontent.com/u/174009190"
+logo = "https://raw.githubusercontent.com/sh-ayu/AutoFishing/main/logo.png"
 
 [[variants.""]]
 side = "client"

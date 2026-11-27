@@ -1,3 +1,5 @@
+<img src="logo.png" alt="AutoFishing" width="128" align="right">
+
 # AutoFishing (LeviLamina Client)
 
 [English README](README.md)
