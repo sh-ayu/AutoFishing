@@ -1,0 +1,21 @@
+format = 4
+id = "github.com/sh-ayu/AutoFishing"
+version = "1.0.0"
+
+[info]
+name = "AutoFishing"
+description = "Toggleable auto fishing: reels in the moment a fish bites and recasts, with randomized human-like delays."
+tags = ["utility"]
+logo = "https://avatars.githubusercontent.com/u/174009190"
+
+[[variants.""]]
+side = "client"
+platform = "win-x64"
+
+[variants."".deps]
+"github.com/LiteLDev/LeviLamina#client" = "26.60.*"
+
+[[variants."".assets]]
+type = "zip"
+urls = ["https://{{id}}/releases/download/v{{version}}/AutoFishing-client-windows-x64.zip"]
+place = [{ src = "AutoFishing/", dest = "mods/AutoFishing/" }]

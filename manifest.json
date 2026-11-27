@@ -1,0 +1,8 @@
+{
+  "name": "AutoFishing",
+  "entry": "AutoFishing.dll",
+  "version": "1.0.0",
+  "type": "native",
+  "platform": "client",
+  "description": "Toggleable auto fishing: reels in the moment a fish bites and recasts, with randomized human-like delays."
+}
