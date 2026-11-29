@@ -243,6 +243,8 @@ LL_TYPE_INSTANCE_HOOK(
     try {
         auto uid = localPlayerUid.load(std::memory_order_relaxed);
         if (uid == INT64_MIN || getSourceUniqueID().rawID != uid) return;
+        // The client's own copy of the hook ticks too (all fields 0); only the integrated server's copy counts.
+        if (getLevel().isClientSide()) return;
         serverSeenMs.store(GetTickCount64(), std::memory_order_relaxed);
         int hooked = mTimeUntilHooked, lured = mTimeUntilLured, nibble = mTimeUntilNibble;
         if (cfg.debugLog && (hooked > 0 || lured > 0 || nibble > 0)) {

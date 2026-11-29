@@ -2,6 +2,11 @@
 
 All notable changes to **AutoFishing (LeviLamina Client)** are documented in this file.
 
+## [1.0.2] - 2026-11-29
+
+### Fixed
+- Bites were never detected on servers: the client's own copy of the fishing hook also runs `FishingHook::postNormalTick`, which made the mod think the integrated server was available and ignore the server's `FishhookHooktime` packet. Only the integrated server's hook (non-client level) now counts for single-player detection.
+
 ## [1.0.1] - 2026-11-27
 
 ### Changed
