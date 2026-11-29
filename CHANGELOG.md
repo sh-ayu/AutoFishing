@@ -2,6 +2,16 @@
 
 All notable changes to **AutoFishing (LeviLamina Client)** are documented in this file.
 
+## [1.0.3] - 2026-11-29
+
+### Fixed
+- The single-player bite check read the client thread's fishing state from the integrated server thread without synchronization; it now uses an atomic flag that is set only while waiting for a bite, so a bite can no longer be signalled while reeling or recasting.
+- `toggleKey` values written as `0xNN` are now validated: trailing garbage or codes outside `0x01`–`0xFE` fall back to the default key instead of being used as-is.
+- Leaving a world or disabling the mod now also clears the pending toggle, the bite signal and the server-hook timestamp, so a new session starts clean.
+
+### Changed
+- README: to fish while using another window, turn off `pause_menu_on_focus_lost` in the game settings; otherwise the pause menu opens when the window loses focus and fishing stops.
+
 ## [1.0.2] - 2026-11-29
 
 ### Fixed

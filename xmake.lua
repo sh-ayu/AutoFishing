@@ -65,7 +65,7 @@ target("AutoFishing")
     add_rules("@levibuildscript/modpacker", {
         modName = "AutoFishing",
         modFile = "AutoFishing.dll",
-        modVersion = "1.0.2",
+        modVersion = "1.0.3",
         modPlatform = "client"
     })
     add_files("src/*.cpp")
