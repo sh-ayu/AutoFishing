@@ -88,7 +88,11 @@ int parseKey(std::string v) {
         {"RCTRL", VK_RCONTROL}, {"LCTRL", VK_LCONTROL}, {"RALT", VK_RMENU}, {"DELETE", VK_DELETE}, {"PAUSE", VK_PAUSE}, {"NUMPAD0", VK_NUMPAD0},
     };
     if (auto it = names.find(v); it != names.end()) return it->second;
-    if (v.rfind("0X", 0) == 0) return (int)std::strtol(v.c_str() + 2, nullptr, 16);
+    if (v.rfind("0X", 0) == 0) {
+        char* end  = nullptr;
+        long  code = std::strtol(v.c_str() + 2, &end, 16);
+        if (end != v.c_str() + 2 && *end == '\0' && code >= 1 && code <= 0xFE) return (int)code;
+    }
     return 0;
 }
 
@@ -169,11 +173,12 @@ void loadConfig() {
 
 enum class State { Off, Waiting, Reeling, Recasting };
 
-std::atomic<bool>    toggleRequested{false};
-std::atomic<bool>    biteSignal{false};
-std::atomic<int64_t> localPlayerUid{INT64_MIN}; // read by the server thread
-std::atomic<int>     lastBiteSource{0};         // 1 = packet, 2 = server
-std::atomic<uint64_t> serverSeenMs{0};           // last time the server reported our hook
+std::atomic<bool>     toggleRequested{false};
+std::atomic<bool>     biteSignal{false};
+std::atomic<bool>     waitingForBite{false};      // read by the server thread
+std::atomic<int64_t>  localPlayerUid{INT64_MIN};  // read by the server thread
+std::atomic<int>      lastBiteSource{0};          // 1 = packet, 2 = server
+std::atomic<uint64_t> serverSeenMs{0};            // last time the server reported our hook
 
 // Client-thread-only state.
 State state          = State::Off;
@@ -254,7 +259,7 @@ LL_TYPE_INSTANCE_HOOK(
             pH = hooked, pL = lured, pN = nibble;
         }
         // nibble > 0 is the window in which reeling in catches the fish.
-        if (nibble > 0 && state == State::Waiting) signalBite(2);
+        if (nibble > 0 && waitingForBite.load(std::memory_order_acquire)) signalBite(2);
     } catch (...) {}
 }
 
@@ -356,6 +361,7 @@ void setState(State s) {
                 : s == State::Waiting   ? cfg.watchdogTicks + pickDelay(0, cfg.watchdogTicks / 4)
                                         : 0;
     if (s == State::Waiting) biteSignal.store(false);
+    waitingForBite.store(s == State::Waiting, std::memory_order_release);
 }
 
 void stop(LocalPlayer& player, std::string const& why) {
@@ -483,9 +489,11 @@ public:
             [](auto&) {
                 releaseRight();
                 state = State::Off;
+                waitingForBite.store(false, std::memory_order_release);
                 biteSignal.store(false);
                 toggleRequested.store(false);
-                localPlayerUid.store(INT64_MIN);
+                localPlayerUid.store(INT64_MIN, std::memory_order_relaxed);
+                serverSeenMs.store(0, std::memory_order_relaxed);
             },
             ll::event::EventPriority::Normal,
             ll::mod::NativeMod::current()
@@ -497,6 +505,7 @@ public:
 
     bool disable() {
         loaded.store(false);
+        waitingForBite.store(false, std::memory_order_release);
         auto& bus = ll::event::EventBus::getInstance();
         if (keyListener) bus.removeListener(keyListener);
         if (exitListener) bus.removeListener(exitListener);
@@ -506,6 +515,10 @@ public:
         FishEventPacketHook::unhook();
         LocalPlayerTick::unhook();
         state = State::Off;
+        biteSignal.store(false);
+        toggleRequested.store(false);
+        localPlayerUid.store(INT64_MIN, std::memory_order_relaxed);
+        serverSeenMs.store(0, std::memory_order_relaxed);
         return true;
     }
 
