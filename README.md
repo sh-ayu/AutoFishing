@@ -30,6 +30,8 @@ The toggle key is ignored while chat or any menu is open. Status messages are sh
 
 The rod is used by feeding a right click into the game's own mouse input, so it keeps working while the game window is in the background. Nothing is clicked while the inventory, chat or any menu is open (a bite during that time is missed).
 
+> **Fishing while you use another window**: turn **off** the game setting that opens the pause menu when the window loses focus (`pause_menu_on_focus_lost` in `options.txt`). If it is on, the pause menu opens as soon as you switch away and fishing stops.
+
 ### Automatic stop
 - The fishing rod is no longer in your main hand
 - The rod's remaining durability drops to `minDurability` or below
